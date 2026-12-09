@@ -61,11 +61,11 @@ if(s.clues.includes('見習い船員に合格'))lines.push('見習い船員に�
 if(s.finished)lines.push('星帆船に乗り、第一の冒険を終えた。');
 return lines;
 }
-function openGuide(key){renderGuide();const d=$('guideDetails');d.open=true;const target=key&&$('guide_'+key);if(target){target.scrollIntoView({block:'center'});if(target.focus)target.focus({preventScroll:true})}else d.scrollIntoView({block:'start'});}
+function openGuide(key){switchTab('guide');renderGuide();const d=$('guideDetails');d.open=true;const target=key&&$('guide_'+key);if(target){target.scrollIntoView({block:'center'});if(target.focus)target.focus({preventScroll:true})}else d.scrollIntoView({block:'start'});}
 function renderGuide(){const root=$('guideBody'),list=availableGuide();root.replaceChildren();const head=el('section','','guideRecap');head.append(el('h3','現在の冒険目的'),el('strong',$('goalTitle').textContent),el('p',$('goalText').textContent),el('p',$('mapRoute').textContent));root.append(head);
 const recap=el('section','','guideRecap');recap.append(el('h3','これまでのあらすじ'));const ol=el('ol');recapLines().forEach(t=>ol.append(el('li',t)));recap.append(ol);root.append(recap);
 for(const [group,title] of GROUPS){const entries=list.filter(g=>g[0]===group);if(!entries.length)continue;const sec=el('section','','guideGroup');sec.append(el('h3',title+'（'+entries.length+'）'));for(const g of entries){const row=el('div','','guideEntry');row.id='guide_'+g[1];row.tabIndex=-1;row.append(el('strong',g[2]),el('p',guideDescription(g)));sec.append(row)}root.append(sec)}
-root.append(button('物語に戻る',()=>{$('guideDetails').open=false;$('guideOpen').scrollIntoView({block:'center'})},'guideBack'));
+root.append(button('物語に戻る',()=>switchTab('adventure'),'guideBack'));
 $('guideCount').textContent=list.length+'件';
 }
 function guideParagraph(line){
