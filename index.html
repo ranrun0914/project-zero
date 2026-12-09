@@ -16,7 +16,7 @@
 <details id="journalDetails"><summary>調査記録・人物関係</summary><div id="inventory" class="journal"></div></details>
 <details id="loreDetails"><summary>世界の手引き</summary><div id="lore" class="journal"></div></details>
 <details id="zeroDetails"><summary>PROJECT ZERO｜現実の禁煙記録（任意）</summary><div id="zeroPanel" class="journal"></div></details><details id="menuDetails"><summary>システムメニュー</summary><div class="menu-grid"><button id="save">手動セーブ</button><button id="backup">バックアップ</button><button id="restore">セーブ復元</button><button id="replay">第一節を回想する</button><button id="checkUpdate">最新版を確認</button><button id="reload">ページを再取得</button></div></details><div id="msg" class="msg" role="status"></div><input id="file" type="file" accept=".json,application/json" hidden><footer>PROJECT ZERO　/　星を継ぐ旅人</footer></main>
-<script src="adventure.js?v=041"></script><script src="zero.js?v=041"></script><script>
+<script src="adventure.js?v=041b"></script><script src="zero.js?v=041"></script><script>
 'use strict';
 const VERSION='0.4.1',key='project-zero-story-v2', fresh=()=>({version:2,node:'intro',clues:[],trust:0,milea:0,history:[]});let s=fresh(), mainSave=null, replayMode=false;const $=id=>document.getElementById(id);const has=x=>s.clues.includes(x);const add=x=>{if(!has(x))s.clues.push(x)};
 const nodes={
