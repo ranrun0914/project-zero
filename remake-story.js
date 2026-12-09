@@ -70,3 +70,25 @@ N('celebrate',4,'port','ミレア','「やった……やったね！」\nミレ
 N('ending',4,'port','アラン','夕焼けの港から、星帆船がゆっくり浮かび上がる。\n俺は工具箱を抱え、地図を持つミレアと並んだ。リュミエルが前方の帆を開く。\n七歳の夏、空を飛ぶ船を見上げていた。十九歳の今、俺はその船の上にいる。\n自分で選んだ道は、まだ始まったばかりだ。\n—— 星を継ぐ旅人　第一の冒険・完 ——',[],['bright',5]);
 const AFTER={dummy:'dummy_after',ram:'ram_after',moss:'moss_after',cloud:'cloud_after',sail:'sail_after'};
 for(const [id,ch,place] of [['dummy',1,'hill'],['ram',1,'hill'],['moss',2,'forest'],['cloud',3,'peak'],['sail',4,'port']])N('battle_'+id,ch,place,'戦闘','',[],['bright',place==='hill'?1:place==='forest'?2:place==='peak'?3:4]);
+
+
+// Optional branches: one-time rewards, then return to the original story.
+const SIDE_BRANCHES=[
+['promise','promise_map','ミレアの地図帳をのぞく','ミレア','「ここが出発地点！ 青い線が街道、黄色い星が街道標ね」\nアランが工房に工具の絵を描き足すと、ミレアが笑った。「帰る場所もちゃんと記録しよう！」',{bond:1,item:'出発の地図のしおり'}],
+['promise','promise_lumiel','リュミエルに空の旅の話を聞く','リュミエル','「雲の上では夜明けが早く見えるの。帆の音を聞きながら飲む朝のお茶は最高よ」\n「でもまずは地上の旅ね。空の話はそのご褒美にしよう」',{clue:'雲の上の朝の話'}],
+['hill_arrive','hill_tracks','畑の足跡を調べる','アラン','麦の間に深い蹄の跡がある。風角ヒツジは踏み込む前に右足へ体重を乗せるらしい。\nミレアが地図帳に丸をつけた。「突進の直前に合図できるね！」',{clue:'風角ヒツジの踏み込みを観察'}],
+['hill_arrive','hill_farmer','羊飼いから事情を聞く','羊飼い','「あの子は悪い子じゃないよ。道しるべの光を頼りに群れへ戻るんだ」\n羊飼いは小瓶を二つ手渡す。「怪我に気をつけてな」',{tonic:2,item:'羊飼いの手作り回復薬'}],
+['dummy_after','dummy_advice','ミレアと作戦を相談する','ミレア','「右足を踏むときが突進の合図。アランが風を当てるなら、私がタイミングを知らせるよ」\n「頼りにしてる」と返すと、彼女は嬉しそうに拳を突き出した。',{bond:1,clue:'風角ヒツジの踏み込みを観察'}],
+['dummy_after','dummy_supplies','リュミエルに装備の確認を頼む','リュミエル','「初めて本物の魔獣に向き合うんだもの。慎重なのはいいことよ」\n短剣の留め具を確かめ、予備の回復薬を一つ渡してくれた。',{tonic:1}],
+['forest_arrive','forest_stream','小川のそばを探索する','アラン','石の間に青く光る回復草が生えていた。\nミレアと根を傷つけないよう葉だけを摘み、旅の薬にした。',{tonic:2,item:'鈴鳴の回復草'}],
+['forest_root','forest_scout','黒い苔の位置を観察する','ミレア','「幹の左側と右側。あとは根の先ね」\nミレアが三つの印を描く。木を傷つけないため、火花を当てる順番を決めた。',{clue:'守り木の苔の位置を把握'}],
+['peak_arrive','peak_wind','風向きを調べる','アラン','崖の手前で小さな布を放ると、風が上へ巻き上がった。\nリュミエルが頷く。「上昇気流ね。守護鳥の急降下の前に風が変わるのを見つけられるかも」',{clue:'守護鳥の風向きを観察'}],
+['peak_arrive','peak_hut','山小屋を訪ねる','観測所の管理人','「よく登ってきたな！ 温かいスープを飲んでいけ」\n三人で湯気の立つカップを囲んだ。管理人は予備の薬も分けてくれた。',{tonic:2,item:'雲見峠の木のカップ'}],
+['festival','festival_stall','ミレアと屋台を見て回る','ミレア','「星形の焼き菓子！ これ絶対おいしいやつ！」\n三人で一つずつ食べ、試験の後にまた来ると約束した。',{bond:1,item:'星灯祭の焼き菓子'}],
+['festival','festival_sail','停泊中の星帆船を見上げる','アラン','白い帆が風を受けて広がっている。工具箱を握る手に自然と力が入った。\nリュミエルが隣で笑う。「あと一歩。今度は君があの船に乗る番よ」',{clue:'星灯の港で夢を再確認'}]
+];
+for(const [hub,id,label,who,body,reward] of SIDE_BRANCHES){
+const base=STORY[hub];if(!base)throw Error('Unknown hub '+hub);
+N(id,base.ch,base.place,who,body,[C('元の場所へ戻る',hub)],base.art);
+base.choices.unshift({...C(label,id,reward),once:true,optional:true});
+}
