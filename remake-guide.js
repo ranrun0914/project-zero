@@ -23,7 +23,7 @@ const GUIDE=[
 ['places','forest','鈴鳴の森',()=>s.visited.includes('forest')?'鈴の実が風に鳴る森。木の根を通して魔力を流す第二の街道標がある。':'第二の街道標がある森。',()=>seen('offer')],
 ['places','peak','雲見峠',()=>s.visited.includes('peak')?'雲海を望む山の観測所。空の風向きを知らせる第三の街道標がある。':'第三の街道標がある峠。',()=>seen('offer')],
 ['places','port','星灯の港',()=>s.visited.includes('port')?'色とりどりの旗や屋台が並ぶ祭りの港。星帆船の船員試験の目的地。':'星灯祭が開かれる最終目的地。',()=>seen('offer')],
-['skills','wind','風刃','風属性の魔法。消費MP3。風に弱い相手に大きなダメージを与え、その行動を中断する。',()=>s.skills.includes('風刃')||seen('lesson_success')],
+['skills','wind','風刃','風属性の魔法。消費MP3。風に弱い相手に大きなダメージを与える。強敵の大技は通常の弱点攻撃で中断できない場合がある。',()=>s.skills.includes('風刃')||seen('lesson_success')],
 ['skills','support','測量支援','ミレアが敵の動きと地形を読み、攻撃の機会を知らせる。消費MP2。次の2回の攻撃を強化し、そのターンは防御する。',()=>s.skills.includes('測量支援')||seen('dummy_after')],
 ['skills','fire','火花','火属性の魔法。消費MP3。火に弱い相手の行動を中断できる。必要な部分だけに熱を集中させるための練習をした技。',()=>s.skills.includes('火花')],
 ['skills','burst','星脈調律','三人で魔力を合わせる連携技。連携ゲージ100で使用でき、大きなダメージを与え敵の行動を中断する。',()=>s.skills.includes('星脈調律')||seen('peak_plan')],
@@ -36,6 +36,7 @@ const GUIDE=[
 const GROUPS=[['terms','用語辞典'],['people','人物図鑑'],['places','地域図鑑'],['skills','魔法・戦闘の手引き'],['enemies','魔獣・対戦相手図鑑']];
 for(const p of PLACES.slice(5))GUIDE.push(['places',p.id,p.name,p.desc,()=>s.visited.includes(p.id)]);
 GUIDE.push(['terms','starfestival','星渡り祭','天空港で航路の灯をともして船を迎える祭り。',()=>seen('voyage_deck')],['terms','watergate','水門','運河の水量を調整する大きな扉。',()=>seen('water_delivery')],['terms','greenhouse','温室','植物を寒さから守るガラスの建物。',()=>seen('garden_delivery')],['skills','zeroPower','意志の加護','現実の禁煙報告で獲得した意志の結晶に応じて、攻撃や防御などが強化される。詳しくは禁煙タブ。',()=>getZero().crystals>=1]);
+GUIDE.push(['skills','party','仲間の援護','実戦ではミレアが合図で追撃を助け、リュミエルが風で援護する。三ターン周期の追加攻撃に加え、風の壁はMP3で敵に小ダメージを与えながら防御する。訓練では二人が見守り、船員試験では先生は戦わない。仲間は個別HPではなく、アランを中心にした共闘方式。',()=>seen('battle_dummy')]);
 function seen(id){return s.node===id||s.history.some(h=>h.from===id||h.to===id)}
 function availableGuide(){return GUIDE.filter(g=>g[4]())}
 function guideDescription(g){return typeof g[3]==='function'?g[3]():g[3]}

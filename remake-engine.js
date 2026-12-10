@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.8.0', KEY='pz-remake-v1', ZKEY='project-zero-real-v1';
+const VERSION='0.9.0', KEY='pz-remake-v1', ZKEY='project-zero-real-v1';
 const SKILLS=['風刃','火花','測量支援','星脈調律'];
 const $=id=>document.getElementById(id), copy=x=>JSON.parse(JSON.stringify(x));
 const fresh=()=>({version:1,node:'intro',visited:['home'],lamps:[],skills:[],items:[],clues:[],bond:0,xp:0,gear:'工房の工具',tonic:3,battle:null,wins:[],history:[],finished:false});
@@ -18,7 +18,7 @@ function status(t){$('msg').textContent=t;const notice=$('appNotice');notice.tex
 function save(quiet=false){if(replay){if(!quiet)status('回想は本編に保存されません。');return true}try{localStorage.setItem(KEY,JSON.stringify(s));if(!quiet)status('端末に保存しました。');$('saveState').textContent='自動セーブ済み';return true}catch(e){$('saveState').textContent='保存失敗';status('保存できません。バックアップをご利用ください。');return false}}
 function effect(e){if(!e)return;if(e.visit)add(s.visited,e.visit);if(e.lamp)add(s.lamps,e.lamp);if(e.skill)add(s.skills,e.skill);if(e.item)add(s.items,e.item);if(e.clue)add(s.clues,e.clue);if(e.bond)s.bond+=e.bond;if(e.tonic)s.tonic+=e.tonic;if(e.gear)s.gear=e.gear;if(e.battle)startBattle(e.battle)}
 function go(c){const from=s.node;effect(c.effect);s.node=c.to;s.history.push({from,to:c.to});if(s.node==='ending')s.finished=true;save(true);render();$('story').scrollTop=0;$('battlePanel').scrollTop=0;updateReadHint()}
-function startBattle(id){const f=ENEMIES[id];s.battle={id,hp:f.hp,playerHp:hpMax(),mp:mpMax(),turn:1,charge:0,expose:0,guarding:false,interrupted:false,phase:'player',zeroUsed:false,log:['戦闘開始！　相手の次の行動を確認しよう。']};if(scoutBonus(id)){s.battle.expose=2;s.battle.log.push('事前調査の成果！　最初の2回の攻撃が強化される。')}}
+function startBattle(id){const f=ENEMIES[id];s.battle={id,hp:f.hp,playerHp:hpMax(),mp:mpMax(),turn:1,charge:0,expose:0,guarding:false,interrupted:false,phase:'player',zeroUsed:false,log:['戦闘開始！　相手の次の行動を確認しよう。',partyOpening(id)]};if(scoutBonus(id)){s.battle.expose=2;s.battle.log.push('事前調査の成果！　最初の2回の攻撃が強化される。')}}
 function plan(){const b=s.battle;return ENEMIES[b.id].pattern[(b.turn-1)%ENEMIES[b.id].pattern.length]}
 const heavy=p=>p.includes('猛攻')||['大振り','大突進','嵐の急降下','流星砲'].includes(p);
 const shield=p=>p.includes('盾');
@@ -30,11 +30,13 @@ else if(kind==='guard'){b.guarding=true;b.mp=Math.min(mpMax(),b.mp+3+zeroPower()
 else if(kind==='heal'){if(!s.tonic||b.playerHp===hpMax())return false;s.tonic--;const h=b.playerHp;b.playerHp=Math.min(hpMax(),b.playerHp+32);log='回復薬を使った。HP +'+(b.playerHp-h);}
 else if(kind==='wind'||kind==='fire'){const skill=kind==='wind'?'風刃':'火花',attr=kind==='wind'?'風':'火';if(!s.skills.includes(skill)||b.mp<3)return false;b.mp-=3;weak=attr===f.weak;d=base+6;log=skill+'を放つ。';if(weak){d=Math.floor(d*1.65);b.interrupted=!(f.resist&&heavy(plan()));log+=b.interrupted?' WEAK！　敵の行動を中断する。':' WEAK！　ただし大技の構えは崩れない！';}}
 else if(kind==='support'){if(!s.skills.includes('測量支援')||b.mp<2)return false;b.mp-=2;b.guarding=true;b.expose=2;log='ミレア「そこ、次の攻撃が通るよ！」 次の2回の攻撃を強化し、防御する。'}
+else if(kind==='ward'){if(!partyRoles(b.id).lumiel||b.mp<3)return false;b.mp-=3;b.guarding=true;d=6+lv();log='リュミエル「風の壁を張るよ！」 風で攻撃しながら、このターン防御する。';}
 else if(kind==='star'){if(!zeroPower().star||b.zeroUsed||b.playerHp===hpMax())return false;b.zeroUsed=true;b.guarding=true;const old=b.playerHp;b.playerHp=Math.min(hpMax(),b.playerHp+Math.ceil(hpMax()*.35));log='意志の技・星の護り！　HP +'+(b.playerHp-old)+'、このターン防御。';}
 else if(kind==='burst'){if(!s.skills.includes('星脈調律')||b.charge<100)return false;b.charge=0;d=base*3+14+zeroPower().burst;b.interrupted=true;log='三人の連携技・星脈調律！'}
 else return false;
 b.log=[log];if(d){if(b.expose){d+=7;b.expose--;}if(shield(plan())&&!b.interrupted){d=Math.ceil(d*.55);b.log.push('相手の盾がダメージを軽減した。')}b.hp=Math.max(0,b.hp-d);b.log.push(f.name+' に '+d+' ダメージ。')}
 if(kind!=='burst')b.charge=Math.min(100,b.charge+(weak?35:25));
+if(b.hp>0)partyFollowup(b,f,kind);
 if(b.hp===0)victory();else b.phase='enemy';return true;
 }
 function enemyTurn(){const b=s.battle;if(!b||b.phase!=='enemy')return false;const f=ENEMIES[b.id],p=plan();if(b.interrupted)b.log=[p+' は中断された！'];else if(shield(p)||p==='休憩')b.log=[f.name+' は '+p+'。攻撃はなかった。'];else{let d=f.atk+(heavy(p)?8:0);if(b.guarding)d=Math.ceil(d*.3);d=Math.max(1,d-zeroPower().defense);b.playerHp=Math.max(0,b.playerHp-d);b.log=[f.name+' の '+p+'！','アランに '+d+' ダメージ。'+(b.guarding?'（防御軽減）':'')];}
@@ -54,6 +56,7 @@ addAction('通常攻撃',()=>act('attack'),'attack');addAction('防御・MP回�
 if(s.skills.includes('風刃')&&b.mp>=3)addAction('風刃　MP 3',()=>act('wind'),'wind');
 if(s.skills.includes('火花')&&b.mp>=3)addAction('火花　MP 3',()=>act('fire'),'fire');
 if(s.skills.includes('測量支援')&&b.mp>=2)addAction('ミレア：測量支援　MP 2',()=>act('support'),'support');
+if(partyRoles(b.id).lumiel&&b.mp>=3)addAction('リュミエル：風の壁　MP 3',()=>act('ward'),'ward');
 if(zeroPower().star&&!b.zeroUsed&&b.playerHp<hpMax())addAction('✦ 星の護り（戦闘中1回）',()=>act('star'),'star');
 if(s.tonic&&b.playerHp<hpMax())addAction('回復薬　残り '+s.tonic,()=>act('heal'),'heal');
 if(s.skills.includes('星脈調律')&&b.charge>=100)addAction('連携技・星脈調律',()=>act('burst'),'burst');
@@ -66,7 +69,7 @@ $('mapRoute').textContent='現在地：'+PLACES[idx].name+'　／　'+(idx>=5?(s
 function renderArt(n){const p=PLACES.find(x=>x.id===n.place), art=n.art||p.art, image=$('sceneImage');image.setAttribute('href',art[0]==='bright'?'project-zero-remake-art.webp?v=051':art[0]==='journey'?'project-zero-journey.webp?v=041':'project-zero-art.webp?v=030');$('sceneArt').setAttribute('viewBox',art[0]!=='old'?((art[1]%3)*512)+' '+(Math.floor(art[1]/3)*512)+' 512 512':(art[1]*512)+' 0 512 509');const who=n.speaker,port=who==='エドガー'?0:who==='ミレア'?1:who==='リュミエル'?2:-1;$('portrait').hidden=port<0;if(port>=0)$('portraitArt').setAttribute('viewBox',(port*512)+' 509 512 515');$('place').textContent=p.name}
 function render(){const n=STORY[s.node];$('chapter').textContent=CHAPTERS[n.ch];const goal=n.id==='grand_end'?['第二の冒険クリア！','正式な船員となり、仲間と新たな旅を約束した。']:n.ch>=5?GOALS[n.ch]:s.finished?['第一の冒険クリア！','星帆船に乗り、夢への最初の一歩を達成した。']:n.id==='battle_sail'||n.id==='final_ready'||n.id==='captain'?['見習い船員の最終試験','三つの証を届け、星帆船に乗る資格を得よう。']:n.id==='sail_after'||n.id==='celebrate'?['憧れの星帆船に乗る','合格おめでとう。仲間と祭りを楽しみ、空へ出発しよう。']:n.place==='hill'&&s.lamps.includes('hill')?['鈴鳴の森へ向かう','第一の街道標は修復済み。次の灯を目指そう。']:n.place==='forest'&&s.lamps.includes('forest')?['雲見峠へ向かう','第二の街道標は修復済み。最後の灯を目指そう。']:n.place==='peak'&&s.lamps.includes('peak')?GOALS[4]:GOALS[n.ch];$('goalTitle').textContent=goal[0];$('goalText').textContent=goal[1];$('lampCount').textContent=n.ch>=5?'第二の冒険　'+Math.max(0,s.visited.length-5)+' / 6 地域':'街道標 '+s.lamps.length+' / 3';$('level').textContent='Lv.'+lv()+'　EXP '+s.xp;$('replayFlag').hidden=!replay;$('speaker').textContent=n.speaker;$('story').replaceChildren();$('choices').replaceChildren();$('battlePanel').hidden=true;renderArt(n);renderMap();
 if(n.id.startsWith('battle_')){renderBattle()}else{for(const line of n.text.split('\n'))$('story').append(guideParagraph(line));const choices=visibleChoices(n);choices.forEach((c,i)=>$('choices').append(button((choices.length===1?'次へ　':(i+1)+'　')+c.label,()=>go(c),c.optional?'action optionalAction':'action')));if(n.id==='ending'||n.id==='grand_end'){$('choices').append(el('p',(n.id==='ending'?'第一の冒険クリア！':'第二の冒険クリア！')+'　Lv.'+lv()+' ／ 戦闘 '+s.wins.length+' 勝','clear'));$('choices').append(button('冒険の記録を見る',()=>{switchTab('menu');$('journal').open=true;$('journal').scrollIntoView({block:'start'})}));}}
-$('journalBody').replaceChildren(el('p','仲間：アラン・ミレア・リュミエル'),el('p','ミレアとの絆　'+s.bond),el('p','装備：'+s.gear),el('p','習得：'+(s.skills.join(' ／ ')||'まだなし')),el('p','所持品：'+(s.items.join(' ／ ')||'まだなし')),el('p','旅の記録：'+(s.clues.join(' ／ ')||'まだなし')));$('replay').disabled=replay;$('backup').disabled=replay;$('restore').disabled=replay;renderRewards();renderGuide();updateViewport();}
+$('journalBody').replaceChildren(el('p','仲間：アラン・ミレア・リュミエル'),el('p','ミレアとの絆　'+s.bond),el('p','装備：'+s.gear),el('p','習得：'+(s.skills.join(' ／ ')||'まだなし')),el('p','所持品：'+(s.items.join(' ／ ')||'まだなし')),el('p','旅の記録：'+(s.clues.join(' ／ ')||'まだなし')));$('replay').disabled=replay;$('backup').disabled=replay;$('restore').disabled=replay;renderRewards();renderGuide();updateViewport();sceneChanged(n);}
 function getZero(){try{const z=JSON.parse(localStorage.getItem(ZKEY));if(z&&z.version===1&&Number.isFinite(z.crystals)&&z.crystals>=0&&Number.isFinite(z.confirmedMs)&&z.confirmedMs>=0)return z}catch(e){}return {crystals:0,confirmedMs:0}}
 function zeroPower(){const n=getZero().crystals;return {attack:n>=1?2:0,mp:n>=3?2:0,star:n>=7,defense:n>=14?3:0,burst:n>=30?25:0}}
 function zeroPowerLabels(p){return [p.attack?'攻撃力 +'+p.attack:'',p.mp?'防御時MP +'+p.mp:'',p.star?'星の護り':'',p.defense?'被ダメージ −'+p.defense:'',p.burst?'奥義威力 +'+p.burst:''].filter(Boolean)}
