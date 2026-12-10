@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.9.1', KEY='pz-remake-v1', ZKEY='project-zero-real-v1';
+const VERSION='0.9.2', KEY='pz-remake-v1', ZKEY='project-zero-real-v1';
 const SKILLS=['風刃','火花','測量支援','星脈調律'];
 const $=id=>document.getElementById(id), copy=x=>JSON.parse(JSON.stringify(x));
 const fresh=()=>({version:1,node:'intro',visited:['home'],lamps:[],skills:[],items:[],clues:[],bond:0,xp:0,gear:'工房の工具',tonic:3,battle:null,wins:[],history:[],finished:false});
@@ -29,14 +29,14 @@ if(kind==='attack'){d=base;log='アランの通常攻撃。'}
 else if(kind==='guard'){b.guarding=true;b.mp=Math.min(mpMax(),b.mp+3+zeroPower().mp);log='防御姿勢。MPを最大'+(3+zeroPower().mp)+'回復した。'}
 else if(kind==='heal'){if(!s.tonic||b.playerHp===hpMax())return false;s.tonic--;const h=b.playerHp;b.playerHp=Math.min(hpMax(),b.playerHp+32);log='回復薬を使った。HP +'+(b.playerHp-h);}
 else if(kind==='wind'||kind==='fire'){const skill=kind==='wind'?'風刃':'火花',attr=kind==='wind'?'風':'火';if(!s.skills.includes(skill)||b.mp<3)return false;b.mp-=3;weak=attr===f.weak;d=base+6;log=skill+'を放つ。';if(weak){d=Math.floor(d*1.65);b.interrupted=!(f.resist&&heavy(plan()));log+=b.interrupted?' WEAK！　敵の行動を中断する。':' WEAK！　ただし大技の構えは崩れない！';}}
-else if(kind==='support'){if(!s.skills.includes('測量支援')||b.mp<2)return false;b.mp-=2;b.guarding=true;b.expose=2;log='ミレア「そこ、次の攻撃が通るよ！」 次の2回の攻撃を強化し、防御する。'}
-else if(kind==='ward'){if(!partyRoles(b.id).lumiel||b.mp<3)return false;b.mp-=3;b.guarding=true;d=6+lv();log='リュミエル「風の壁を張るよ！」 風で攻撃しながら、このターン防御する。';}
+else if(kind==='support'){if(!ensureParty(b).milea?.hp||!s.skills.includes('測量支援')||b.mp<2)return false;b.mp-=2;b.guarding=true;b.expose=2;log='ミレア「そこ、次の攻撃が通るよ！」 次の2回の攻撃を強化し、防御する。'}
+else if(kind==='ward'){if(!ensureParty(b).lumiel?.hp||b.mp<3)return false;b.mp-=3;b.guarding=true;d=6+lv();log='リュミエル「風の壁を張るよ！」 風で攻撃しながら、このターン防御する。';}
 else if(kind==='star'){if(!zeroPower().star||b.zeroUsed||b.playerHp===hpMax())return false;b.zeroUsed=true;b.guarding=true;const old=b.playerHp;b.playerHp=Math.min(hpMax(),b.playerHp+Math.ceil(hpMax()*.35));log='意志の技・星の護り！　HP +'+(b.playerHp-old)+'、このターン防御。';}
 else if(kind==='burst'){if(!s.skills.includes('星脈調律')||b.charge<100)return false;b.charge=0;d=base*3+14+zeroPower().burst;b.interrupted=true;log='三人の連携技・星脈調律！'}
 else return false;
 b.log=[log];if(d){if(b.expose){d+=7;b.expose--;}if(shield(plan())&&!b.interrupted){d=Math.ceil(d*.55);b.log.push('相手の盾がダメージを軽減した。')}b.hp=Math.max(0,b.hp-d);b.log.push(f.name+' に '+d+' ダメージ。')}
 if(kind!=='burst')b.charge=Math.min(100,b.charge+(weak?35:25));
-if(b.hp>0)partyFollowup(b,f,kind);
+
 if(b.hp===0)victory();else b.phase='enemy';return true;
 }
 function enemyTurn(){const b=s.battle;if(!b||b.phase!=='enemy')return false;const f=ENEMIES[b.id],p=plan();if(b.interrupted)b.log=[p+' は中断された！'];else if(shield(p)||p==='休憩')b.log=[f.name+' は '+p+'。攻撃はなかった。'];else{let d=f.atk+(heavy(p)?8:0);if(b.guarding)d=Math.ceil(d*.3);d=Math.max(1,d-zeroPower().defense);b.playerHp=Math.max(0,b.playerHp-d);b.log=[f.name+' の '+p+'！','アランに '+d+' ダメージ。'+(b.guarding?'（防御軽減）':'')];}
@@ -46,17 +46,17 @@ function nextBattle(){const b=s.battle;if(!b||b.phase!=='win')return;s.battle=nu
 function el(tag,t='',cls=''){const e=document.createElement(tag);e.textContent=t;if(cls)e.className=cls;return e}
 function button(label,fn,cls='action'){const e=el('button',label,cls);e.type='button';e.onclick=fn;return e}
 function meter(title,value,max,cls=''){const d=el('div','','meter '+cls),r=el('div',title+'　'+value+' / '+max,'meterText'),p=el('progress');p.max=max;p.value=value;d.append(r,p);return d}
-function renderBattle(){const b=s.battle,f=ENEMIES[b.id],panel=$('battlePanel');panel.hidden=false;panel.replaceChildren();panel.append(el('div','BATTLE　／　TURN '+b.turn,'eyebrow'),el('h2',f.name),el('p','弱点：'+f.weak+'　｜　予告：'+plan(),'enemyPlan'),el('p',enemyCondition(b,f),'enemyCondition'),meter('アラン HP',b.playerHp,hpMax()),meter('MP',b.mp,mpMax(),'mana'),meter('連携ゲージ',b.charge,100,'charge'),el('p',f.hint,'hint'));panel.append(combatDuel(b,f));const bonus=zeroPower();if(bonus.attack||bonus.mp||bonus.star||bonus.defense||bonus.burst)panel.append(el('p','✦ 意志の加護　'+zeroPowerLabels(bonus).join(' ／ '),'zeroBattleBonus'));const log=el('div','','battleLog');for(const t of b.log)log.append(el('p',t));panel.append(log);
+function renderBattle(){const b=s.battle,f=ENEMIES[b.id],panel=$('battlePanel');ensureParty(b);panel.hidden=false;panel.replaceChildren();panel.append(el('div','BATTLE　／　TURN '+b.turn,'eyebrow'),el('h2',f.name),el('p','弱点：'+f.weak+'　｜　予告：'+plan(),'enemyPlan'),el('p',enemyCondition(b,f),'enemyCondition'),meter('アラン HP',b.playerHp,hpMax()),meter('MP',b.mp,mpMax(),'mana'),meter('連携ゲージ',b.charge,100,'charge'),el('p',f.hint,'hint'));panel.append(combatDuel(b,f));const bonus=zeroPower();if(bonus.attack||bonus.mp||bonus.star||bonus.defense||bonus.burst)panel.append(el('p','✦ 意志の加護　'+zeroPowerLabels(bonus).join(' ／ '),'zeroBattleBonus'));const log=el('div','','battleLog');for(const t of b.log)log.append(el('p',t));panel.append(log);
 const dest=$('choices');const addAction=(t,fn,kind)=>dest.append(button(t,()=>combatAction(fn,kind)));
-if(b.phase==='enemy')addAction('▶ 相手の行動を見る',enemyTurn,'enemy');
+if(b.phase==='enemy')addAction('▶ 相手の行動を見る',partyEnemy,'enemy');
 else if(b.phase==='win')addAction('勝利！　先に進む',nextBattle,'next');
 else if(b.phase==='lose')addAction('もう一度挑戦する',retry,'retry');
 else{
-addAction('通常攻撃',()=>act('attack'),'attack');addAction('防御・MP回復',()=>act('guard'),'guard');
+partyControls(dest,b);addAction('通常攻撃',()=>act('attack'),'attack');addAction('防御・MP回復',()=>act('guard'),'guard');
 if(s.skills.includes('風刃')&&b.mp>=3)addAction('風刃　MP 3',()=>act('wind'),'wind');
 if(s.skills.includes('火花')&&b.mp>=3)addAction('火花　MP 3',()=>act('fire'),'fire');
-if(s.skills.includes('測量支援')&&b.mp>=2)addAction('ミレア：測量支援　MP 2',()=>act('support'),'support');
-if(partyRoles(b.id).lumiel&&b.mp>=3)addAction('リュミエル：風の壁　MP 3',()=>act('ward'),'ward');
+if(ensureParty(b).milea?.hp&&s.skills.includes('測量支援')&&b.mp>=2)addAction('ミレア：測量支援　MP 2',()=>act('support'),'support');
+if(ensureParty(b).lumiel?.hp&&b.mp>=3)addAction('リュミエル：風の壁　MP 3',()=>act('ward'),'ward');
 if(zeroPower().star&&!b.zeroUsed&&b.playerHp<hpMax())addAction('✦ 星の護り（戦闘中1回）',()=>act('star'),'star');
 if(s.tonic&&b.playerHp<hpMax())addAction('回復薬　残り '+s.tonic,()=>act('heal'),'heal');
 if(s.skills.includes('星脈調律')&&b.charge>=100)addAction('連携技・星脈調律',()=>act('burst'),'burst');

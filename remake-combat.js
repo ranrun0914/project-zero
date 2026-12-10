@@ -24,4 +24,4 @@ function partyFollowup(b,f,kind){const p=partyRoles(b.id);if(!p.milea||kind==='b
 if(b.turn%3===2&&kind!=='support'){const d=3+Math.floor(lv()/2);b.hp=Math.max(0,b.hp-d);b.log.push('ミレアの援護！　合図に合わせて追撃 '+d+' ダメージ。');}
 if(b.hp>0&&p.lumiel&&b.turn%3===0&&kind!=='ward'){const d=5+Math.floor(lv()/2);b.hp=Math.max(0,b.hp-d);b.log.push('リュミエルの援護！　風の一撃 '+d+' ダメージ。');}
 }
-function allyPortrait(id,name,state){const a=el('div','','allyCard '+(id==='milea'?'allyMilea':'allyLumiel'));const p=el('div','','allyFace '+id);p.setAttribute('role','img');p.setAttribute('aria-label',name);a.append(p,el('span',name,'allyName'),el('small',state,'allyState'));return a}
+function allyPortrait(id,name,state){const a=el('div','','allyCard '+(id==='milea'?'allyMilea':'allyLumiel'));const p=el('div','','allyFace '+id);p.setAttribute('role','img');p.setAttribute('aria-label',name);const v=ensureParty(s.battle)[id];a.append(p,el('span',name,'allyName'),el('small',v?'HP '+v.hp+'/'+partyMax(id)+' MP '+v.mp+'/'+partyMana(id):state,'allyState'));return a}
