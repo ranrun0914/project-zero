@@ -31,9 +31,11 @@ const GUIDE=[
 ['skills','mp','MP','魔法や支援を使うための資源。技ごとに消費量があり、防御によって回復できる。',()=>seen('lesson_success')],
 ['skills','hp','HP','戦闘中の体力。0になると撤退するが、経験値や物語進行を失わずに再挑戦できる。',()=>seen('battle_dummy')],
 ['skills','weak','属性弱点','敵の苦手な属性。弱点を突くとダメージが増え、そのターンの相手の行動を中断できる。',()=>seen('lesson_success')],
-...Object.entries(ENEMIES).map(([id,f])=>['enemies',id,f.name,()=>({dummy:'魔法と防御を試すための訓練用の人形。',ram:'風麦の丘の街道に迷い込んだヒツジ。畑やヒツジを傷つけず道を開くのが目的。',moss:'黒い苔が魔力を吸い、暴れている森の守り木。苔を取り除くのが目的。',cloud:'雲見峠で巣を守る鳥。落ち着かせ、調律盤を修理するのが目的。',sail:'見習い船員の最終試験に使われる装置。'}[id]+' 弱点：'+f.weak+'。'+f.hint),()=>seen('battle_'+id)])
+...Object.entries(ENEMIES).map(([id,f])=>['enemies',id,f.name,()=>({dummy:'魔法と防御を試すための訓練用の人形。',ram:'風麦の丘の街道に迷い込んだヒツジ。畑やヒツジを傷つけず道を開くのが目的。',moss:'黒い苔が魔力を吸い、暴れている森の守り木。苔を取り除くのが目的。',cloud:'雲見峠で巣を守る鳥。落ち着かせ、調律盤を修理するのが目的。',sail:'見習い船員の最終試験に使われる装置。',gull:'帆に集まる虫を追う空鳥。',crab:'食べ物に引き寄せられる大きなヤドカリ。',vine:'魔力を吸って伸びすぎた蔓の怪物。',knight:'騎士の動きを再現する試験装置。',storm:'天空港の灯を守る古い機械。'}[id]+' 弱点：'+f.weak+'。'+f.hint),()=>seen('battle_'+id)])
 ];
 const GROUPS=[['terms','用語辞典'],['people','人物図鑑'],['places','地域図鑑'],['skills','魔法・戦闘の手引き'],['enemies','魔獣・対戦相手図鑑']];
+for(const p of PLACES.slice(5))GUIDE.push(['places',p.id,p.name,p.desc,()=>s.visited.includes(p.id)]);
+GUIDE.push(['terms','starfestival','星渡り祭','天空港で航路の灯をともして船を迎える祭り。',()=>seen('voyage_deck')],['terms','watergate','水門','運河の水量を調整する大きな扉。',()=>seen('water_delivery')],['terms','greenhouse','温室','植物を寒さから守るガラスの建物。',()=>seen('garden_delivery')],['skills','zeroPower','意志の加護','現実の禁煙報告で獲得した意志の結晶に応じて、攻撃や防御などが強化される。詳しくは禁煙タブ。',()=>getZero().crystals>=1]);
 function seen(id){return s.node===id||s.history.some(h=>h.from===id||h.to===id)}
 function availableGuide(){return GUIDE.filter(g=>g[4]())}
 function guideDescription(g){return typeof g[3]==='function'?g[3]():g[3]}
@@ -59,6 +61,14 @@ if(s.visited.includes('port'))lines.push('星灯祭が開かれる星灯の港�
 if(s.wins.includes('sail'))lines.push('最終試験に勝利した。');
 if(s.clues.includes('見習い船員に合格'))lines.push('見習い船員に合格し、星帆船の切符を受け取った。');
 if(s.finished)lines.push('星帆船に乗り、第一の冒険を終えた。');
+if(seen('voyage_deck'))lines.push('船長から天空港まで物資を運ぶ依頼を受けた。');
+if(s.wins.includes('gull'))lines.push('空鳥から帆を守った。');
+if(s.clues.includes('水鏡の街の水門を修理した'))lines.push('水鏡の街の水門を修理した。');
+if(s.wins.includes('crab'))lines.push('虹の珊瑚礁で積み荷を守った。');
+if(s.clues.includes('花冠島の温室を救った'))lines.push('花冠島の温室を救った。');
+if(s.wins.includes('knight'))lines.push('風の城塞の試験に合格した。');
+if(s.clues.includes('天空港の灯を修復した'))lines.push('天空港の灯をともした。');
+if(s.node==='grand_end')lines.push('正式な船員となり、第二の冒険を完遂した。');
 return lines;
 }
 function openGuide(key){switchTab('guide');renderGuide();const d=$('guideDetails');d.open=true;const target=key&&$('guide_'+key);if(target){target.scrollIntoView({block:'center'});if(target.focus)target.focus({preventScroll:true})}else d.scrollIntoView({block:'start'});}
